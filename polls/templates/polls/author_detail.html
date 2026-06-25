@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Author's Publications</title>
+     {% load static %}
+    <link rel="stylesheet" href="{% static 'polls/style1.css' %}">
+</head>
+<body>
+<h1>{{author.name}}</h1>
+<p>Email : {{author.email}}</p>
+
+<h2>📚 Publications:-</h2>
+
+<!--<ul>-->
+<!--{% for book in author.book_set.all %}-->
+<!--    <li>{{ book.title }}</li>-->
+<!--{% endfor %}-->
+<!--</ul>-->
+    {% for book in author.book_set.all %}
+
+        <h3>{{ book.title }}</h3>
+
+        <div class="detail">
+            <span class="label">Pages:</span>
+            {{ book.total_pages }}
+        </div>
+
+        <div class="detail">
+            <span class="label">Publisher:</span>
+            {{ book.publisher }}
+        </div>
+
+        <div class="detail">
+            <span class="label">Genre:</span>
+            {{ book.genre }}
+        </div>
+
+        <div class="detail">
+            <span class="label">Language:</span>
+            {{ book.language }}
+        </div>
+
+        <div class="detail">
+            <span class="label">Published:</span>
+            {{ book.pub_date }}
+        </div>
+
+    {% empty %}
+        <div class="no-books">
+            No books found.
+        </div>
+    {% endfor %}
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

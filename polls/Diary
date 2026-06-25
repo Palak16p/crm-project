@@ -1,0 +1,66 @@
+New Task
+#start from: https://docs.djangoproject.com/en/dev/
+
+New Task
+#for createsuperuser...
+#Username:PaliPatel
+#Emial address:palakp16@gmail.com
+#Password:adkrity123
+
+Option 1 — Share locally (simplest)
+
+You already built:
+
+django_polls-0.1.tar.gz
+django_polls-0.1-py3-none-any.whl
+
+You can send these files to someone.
+
+They install it with:
+
+pip install django_polls-0.1-py3-none-any.whl
+
+✔ Good for friends / offline sharing
+❌ Not public
+
+New Task
+Other examples of models,view,templates,urls...
+reference:https://docs.djangoproject.com/en/6.0/topics/db/models
+
+New Task
+create form without using chatgpt
+reference:django documentation
+https://docs.djangoproject.com/en/6.0/topics/forms/
+other reference:https://stackoverflow.com/questions/70562997/how-i-can-create-registration-form-using-using-my-own-usermodel-in-django
+
+New Task:
+Form that directly give me an edit page for particular Author..
+
+New Task:
+how to edit a html template for more attaractive real time web page?
+
+New Task:
+Python Training Doc
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

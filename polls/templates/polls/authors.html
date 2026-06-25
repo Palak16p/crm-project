@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Author Information</title>
+</head>
+<body>
+<h1>Authors</h1>
+
+<ul>
+{% for author in authors %}
+    <li>
+        <a href="{% url 'polls:author-detail' author.id %}">
+            {{ author.name }}
+        </a>
+    </li>
+{% endfor %}
+</ul>
+</body>
+</html>

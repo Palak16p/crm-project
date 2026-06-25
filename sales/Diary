@@ -1,0 +1,538 @@
+My: https://chatgpt.com/c/6a3632d0-a474-83e8-b962-5b0e42728c6c
+Activate "environment": .\environment\Scripts\Activate.ps1
+
+Task 1:
+
+App Start Task
+Django App Name: sales
+
+Make models like this
+
+Telecaller
+name (varchar)
+role (choice)
+max_leads (int)
+
+LeadSourceConfig
+name (varchar)
+telecallers (many2many)
+
+SalesLead
+telecaller (fk)
+user (fk)
+
+APIs
+'sales/telecallers'
+'sales/<t_id>/leads/'
+
+Note: "safe=False" is required because data is a list. By default, JsonResponse only allows dictionaries.(used in views for jsonresponse)
+      "related_name" is used when you want to access objects in the reverse direction of a ForeignKey.(used in SalesLead model)
+
+steps:
+      - python manage.py startapp sales.
+      process: show on your left panel "sales-app".
+
+      - enter or add your app in project\settings.py ,here mypro\settings.py at INSTALLED_APPS=[]; like 'sales.apps.SalesConfig'.
+
+      - add above models with given fields.models like;Telecaller,LeadSourceConfig,SalesLead...  fields like;name,role,max_lead...
+      process: from django.db import models
+               from django.contrib.auth.models import User
+
+               # Create your models here.
+
+               class Telecaller(models.Model):
+
+               ROLE_CHOICES=[
+                            ('sales','Sales'),
+                            ('manager','Manager'),
+                            ]
+
+                  name=models.CharField(max_length=100)
+                  role=models.CharField(max_length=100,choices=ROLE_CHOICES)
+                  max_leads=models.IntegerField(default=0)
+
+                  def __str__(self):
+                      return self.name
+
+               class LeadSourceConfig(models.Model):
+
+                  name=models.CharField(max_length=100)
+                  telecallers=models.ManyToManyField(Telecaller)
+
+                  def __str__(self):
+                      return self.name
+
+               class SalesLead(models.Model):
+                  telecaller=models.ForeignKey(Telecaller, on_delete=models.CASCADE)
+                  user=models.ForeignKey(User,on_delete=models.CASCADE)
+
+                  def __str__(self):
+                      # return self.user.username
+                      return str(self.user_id)
+
+      - python manage.py makemigrations.
+      process: create a file like...sales/
+                                     └── migrations/
+                                             ├── 0001_initial.py
+                                             └── 0002_add_role.py
+
+      - python manage.py migrate.
+      process: create a database for our models.
+
+      - register models at our admin.py.
+      process: from django.contrib import admin
+               from .models import Telecaller,LeadSourceConfig,SalesLead
+               # Register your models here.
+
+               admin.site.register(Telecaller)
+               admin.site.register(LeadSourceConfig)
+               admin.site.register(SalesLead)
+
+      - add some example data to admin_site for APIs use.
+      like : Telecaller,id,name,role,max_leads
+
+      - for retrieve APIs like;sales/telecallers and sales/<t_id>/lead ...make views in a particular app's views.py.
+      process: views.py...
+
+      - then, retrieve that APIs on server ...create or add url in app's urls like...sales/urls.py
+      process: from django.urls import path
+               from . import views
+
+               app_name = "sales"
+               urlpatterns = [
+                             path("homepage/",views.simple_view),
+                             path("telecallers/",views.telecallers),
+                             path("<int:t_id>/leads",views.telecaller_leads),
+                             ]
+
+      - And enter or add sales app url in project\urls.py, here mypro\urls.py.
+      process:  path("sales/",include("sales.urls")),
+
+      - Now, python manage.py runserver.
+      process: http://127.0.0.1:8000/admin/ [this for admin-site.]
+               http://127.0.0.1:8000/sales/telecallers [this for showing all telecaller_id.]
+               http://127.0.0.1:8000/sales/1/leads [this for showing a telecaller_id with same or many Saleslead.]
+
+Task 2:
+
+Stage 1:
+1. Whenever telecaller is assigned with new lead, increment max_leads in telecaller(by using signals)
+2. In 'sales/<t_id>/leads/'
+  -> show full details of telecaller using serializer
+  -> instead of user_id show user_name using serializer
+
+Note: used in SalesLead models...
+      Why use overriding?
+
+      - Auto update values
+      - Generate slug
+      - Send email
+      - Count records
+      - Custom validation
+
+steps:
+      - pip install djangorestframework
+
+      -enter 'djangoframework' in settings.py; like: 'rest_framework'
+
+      - for this(1. Whenever telecaller is assigned with new lead, increment max_leads in telecaller)
+      process: add a signal in signals.py.
+             like: from django.db.models.signals import post_save
+                   from django.dispatch import receiver
+                   from .models import SalesLead, Telecaller
+
+                   @receiver(post_save,sender=SalesLead)
+                   def increment_leads(sender,instance,created,**kwargs):
+                       if created:
+                          # print("🚀 signals.py loaded")
+                          instance.telecaller.max_leads+=1
+                          instance.telecaller.save()
+
+      - load or apply above signals in apps.py.
+      process: from django.apps import AppConfig
+
+               class SalesConfig(AppConfig):
+                     default_auto_field='django.db.models.BigAutoField'
+                     name='sales'
+                     verbose_name='Sales'
+
+                     def ready(self):
+                         import sales.signals
+
+      - for this(2. In 'sales/<t_id>/leads/'
+                -> show full details of telecaller using serializer
+                -> instead of user_id show user_name using serializer)
+      - create a serializers.py module. And add serializers models; like:
+      process: from rest_framework import serializers
+               from .models import Telecaller,SalesLead
+
+               class TelecallerSerializer(serializers.ModelSerializer):
+                   class Meta:
+                        model=Telecaller
+                        fields='__all__' # OR ['name','role','max_leads']
+                        # read_only_fields = ('id',)
+
+
+               class SalesLeadSerializer(serializers.ModelSerializer):
+                   user_name=serializers.CharField(source='user.username',read_only=True)
+                   telecaller=TelecallerSerializer(read_only=True)
+
+                   class Meta:
+                         model=SalesLead
+                         fields=[
+                         "id",
+                         "user_name",
+                         "telecaller"
+                         ] # OR '__all__'
+
+      - add a new view for that serializers in views.py.
+      process: And also import this...
+               from rest_framework.decorators import api_view
+               from .serializers import SalesLeadSerializer
+               @api_view(['GET'])
+               def telecaller_leads(request,t_id):
+               leads=SalesLead.objects.filter(
+                                              telecaller_id=t_id
+                                             )
+
+               serializer=SalesLeadSerializer(leads,many=True)
+               return Response(serializer.data)
+
+Task 3:
+
+3. Whenever telecaller is saved with 'sales' role, increment max_leads in telecaller(by using signals)
+#https://stackoverflow.com/questions/13014411/django-post-save-signal-implementation4. In admin SalesLead table#
+https://stackoverflow.com/questions/10840030/django-post-save-preventing-recursion-without-overriding-model-save
+  -> instead of user_id show user_name
+  -> show filter for telecaller role
+
+Steps:
+      - For this (3. Whenever telecaller is saved with 'sales' role, increment max_leads in telecaller)
+      - create a signals in signals.py module.
+      process: from django.db.models.signals import post_save
+
+               @receiver(pre_save, sender=Telecaller)
+               def update_telecaller(sender,instance,created,**kwargs):
+                   if hasattr(instance,"obj"):
+                      return
+
+                   if instance.role=="sales":
+                      instance.obj=True
+                      instance.max_leads+=1
+                      instance.save()
+
+      - load or apply above signals in app.py.
+      process: class TelecallConfig(AppConfig):
+                     default_auto_field='django.db.models.BigAutoField'
+
+                     def ready(self):
+                         import sales.signals
+
+      - For this (4. In admin SalesLead table
+                     -> instead of user_id show user_name
+                     -> show filter for telecaller role)
+      process: add add SalesLead-class in admin.py.
+               and remove already registered SalesLead.(codeline)
+               like: # admin.site.register(SalesLead)
+
+               @admin.register(SalesLead)
+               class SalesLeadAdmin(admin.ModelAdmin):
+                     # list_display=["id","telecaller","user_id"]
+                     list_display =["id","telecaller","user"]
+                     list_filter=["telecaller__role"]
+
+Task 4:
+
+6. Try to make queryset on sales lead
+  -> which uses group having
+  -> eg. queryset on SalesLead -> find telecallers who has more then 3 leads
+
+Steps : Example; RnR.objects.all().values('emp_sent').annotate(total=Count('emp_sent')).order_by('-total')[:3]
+                 SalesLead.objects.all().values("telecaller").annotate(total=Count("telecaller")).order_by("-total")[3:]
+                 OR
+                 SalesLead.objects.all().values("telecaller").annotate(total=Count("telecaller"))[:3]
+                 OR -best for my requirement...
+                 - create a view in views.py.
+                 process: def top_telecallers(request):
+                               data=list(
+                                        Telecaller.objects.annotate(total_leads=Count("saleslead")).filter(total_leads__gte=3).values("id","name","total_leads")
+                                        )
+                          return JsonResponse(data,safe=False)
+
+Note: Important concept (very important for exams/interviews)
+      annotate() → temporary calculated field. (not stored)
+      filter() → applies condition on DB query. [Return only records where total_leads is greater than or equal to 3.]
+      values() → controls output format.
+      here, we use "saleslead"; Because in queries (filter, annotate, etc.) Django uses the related query name.
+
+Task 5:
+
+7. Find all the leads for telecaller using reverse lookup (need to use telecaller instance)
+
+Note: flat=True is used with values_list() when you want a simple list of values instead of a list of tuples.
+      Telecaller → all SalesLeads
+      That's a reverse lookup.
+
+      lead.telecaller          -> Forward lookup
+      telecaller.saleslead_set -> Reverse lookup
+
+Steps: - Run below code in django-terminal...(this is only example of 1st telecaler id)
+         from sales.models import Telecaller,SalesLead
+         t=Telecaller.objects.get(id=1)
+         print(t.name,"->",list(t.saleslead_set.values_list(flat=True)))
+
+         Output looking like...Rahul -> [1, 6, 8, 16, 20]
+
+       - also using a view...(this is only example of 1st telecaler id)
+       process: create a function in views.py.
+                def reverse_telecallers(request):
+                     t=Telecaller.objects.get(id=1)
+                     data=list(
+                               t.saleslead_set.values("id","telecaller__name","user")
+                              )
+                     return JsonResponse(data,safe=False)
+
+Task 6:
+
+8. In admin -> LeadSourceConfig show telecallers -> comma separated
+
+Steps: in admin.py...
+      - register LeadSourceConfig like...
+      process: @admin.register(LeadSourceConfig)
+
+      - enter a code that how can you see your admin-LeadSourceConfig like...
+      process: list_display=["name","get_telecallers"]
+               name → model field
+               get_telecallers → custom method
+
+      - create a function for show telecaller name with separated comma like...
+      process: def get_telecallers(self,obj):
+      where, obj=is one LeadSourceConfig object.
+
+      - return a fuction like...
+      process: return ",".join(
+                               telecaller.name for telecaller in obj.telecallers.all()
+                              )
+      where, telecaller.name=get the names;
+             for telecaller in obj.telecallers.all()=✅ Loops through each telecaller;
+      where, above whole part...
+             First creates:
+             ["John", "Alice"]
+             Then:
+             ", ".join(["John", "Alice"])
+             becomes:
+             John, Alice
+
+      - ✅ Changes the admin column heading like...
+      process: get_telcallers.short_description="Telecallers"
+
+Task 7:
+
+9. Make role filter on telecaller api.
+
+Steps: - create a new function in views.py instead of using the existing one for our future understanding.
+       process: def telecallers_role(request,role):
+                        data=list(
+                                  Telecaller.objects.filter(role=role).values(
+                                                                              "id",
+                                                                              "name",
+                                                                              "role",
+                                                                              "max_leads",
+                                                                             )
+                                  )
+                        return JsonResponse(data,safe=False)
+
+       - give a new api for that function in sales\urls.py like...
+       process: path("telecallers/<str:role>/",views.telecallers_role)
+
+Task 8:
+
+10. Change pagination to LimitOffset for all APIs.
+
+Steps: - enter below coeline in settings.py like...
+       process: REST_FRAMEWORK = {
+                                  "DEFAULT_PAGINATION_CLASS":"rest_framework.pagination.LimitOffsetPagination",
+                                  "PAGE_SIZE":10,
+                                 }
+       - then create a view for limitoffsetpagination in views.py.
+       - then create an API for a particular view in sales\urls.py.
+
+Task 9:
+
+11. Make new url 'app-config' which is open can be used without authentication (use DRF)
+
+Steps: - create a new view in views.py like...
+       process: class AppConfigView(APIView):
+                      permission_classes=[AllowAny]
+
+                      def get(self,request):
+                          return Response(
+                                          {
+                                           "app-name":"Sales",
+                                          }
+                                         )
+
+       - then create a new API for above view & also import it like...
+       process: from .views import AppConfigView
+                path("app-config",AppConfigView.as_view(),name="app-config")
+
+       - then check it in incognito...
+       process: return this output: {"app-name":"Sales"}
+
+Task 10:
+
+12. Make new app - internal
+  -> new url 'internal/telecaller/<t_id>/edit/'
+  -> this is django template view (html)
+  -> show telecaller name and allow to edit max_leads and then show update button
+  -> on update button -> it should be posted to same URL
+
+Steps: - First, create an "internal" app.
+       process: python manage.py startapp internal
+
+       - enter the new app "internal" in settings.py.
+       process: INSTALLED_APPS=['internal.app.InternalConfig']
+
+       - Now, create a view for this urls 'internal/telecaller/<t_id>/edit/' in internal\views.py.
+       process: from django.shortcuts import get_object_or_404,render,redirect
+                from sales.views import Telecaller
+
+                def telecaller_edit(request,t_id):
+                    telecaller=get_object_or_404(Telecaller,id=t_id)
+
+                    if request.method=="POST"
+                       telecaller.max_leads=request.POST.get("max_leads")
+                       telecaller.save()
+                       return redirect("internal:thanks")
+
+                    return render(request,"internal/telecaller_edit.html",{"telecaller":telecaller})
+
+                #this optional according to an actual task...
+                def thanks(request):
+                    render(request,"internal/thanks.html")
+
+       - Add a particular url for above view in internal\urls.py.
+       process: path("telecaller/<t_id>/edit/",views.telecaller_edit,name="telecaller_edit")
+                path("thanks/",views.thanks,name="thanks") #optional
+
+Task 11:
+
+13. Use a constant using Django Setting
+https://www.geeksforgeeks.org/python/access-constants-in-settingspy-from-templates-in-django/
+
+Task Flow:-
+constants.py
+      ↓
+settings.py
+      ↓
+   views.py
+      ↓
+it's print in terminal directly...
+Nothing else...
+
+Steps: - Now, create a mypro\constants.py and add that custom constants in it...
+       process: SITE_NAME=settings.SITE_NAME
+                SITE_DESCRIPTION=settings.SITE_DESCRIPTION
+                COPYRIGHT_YEAR=settings.COPYRIGHT_YEAR
+
+       - That constants file directly import in settings.py file..
+       process: from constants import *
+
+       - then, create a view for constants in sales\views.py.
+       process: from django.conf import settings
+
+                print(settings.SITE_NAME)
+                print(settings.SITE_DESCRIPTION)
+                print(settings.COPYRIGHT_YEAR)
+
+       - then, the o/p is show on terminal directly.
+
+Task 12:
+
+14. Make a model Config which can serve as dynamic variable config
+  -> Fields: key, value
+
+	CONFIG_TYPE = (
+        (1, 'String'),
+        (2, 'Int'),
+        (3, 'Boolean'),
+        (4, 'Array'),
+        (5, 'Array Of Ids'),
+        (10, 'JSON')
+    )
+
+we are using these types
+
+Steps: - create a new model in sales\models.py...
+       process: class Config(models.Model):
+                      CONFIG_TYPE=[
+                                   (1,"String"),
+                                   (2,"Int"),
+                                   (3,"Boolean"),
+                                   (4,"Array"),
+                                   (5,"Array Of Ids"),
+                                   (10,"JSON")
+                                  ]
+                      key=models.CharField(max_length=100)
+                      value=models.TextField()
+                      config_type=models.InterField(choices=CONFIG_TYPE)
+
+                      def __str__(self):
+                          return self.key
+
+       - Run migrations...
+       process: python manage.py makemigrations
+                python manage.py migrate
+
+       - Register that new model in sales\admin.py.(first import models)
+       process: from .models import Config
+                admin.site.register(Config)
+
+Task 13:
+
+Create a view that increment "max_leads" of Telecaller without using max_leads+=1 code.
+
+Steps: - Create a signals.py in sales-app.
+       process: from django.db.signals import post_save
+                from django.dispatch import receiver
+                from .models import SalesLead
+
+                @receiver(post_save,sender=SalesLead)
+                def increment_leads(sender,instance,created,**kwargs:
+                    if created:
+                       instance.telecaller.max_leads+=1
+                       instance.telecaller.save()
+
+       - import signal in apps.py in class SalesConfig.. like...
+       process: def ready(self):
+                    import sales.signals
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
