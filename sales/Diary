@@ -507,8 +507,90 @@ Steps: - Create a signals.py in sales-app.
        process: def ready(self):
                     import sales.signals
 
+Task 14:
 
+Task: Implement getter and setter methods for the Config model to allow direct retrieval and update of configuration values using the config key
+(e.g., Config.get_value(key="...") and Config.set_value(key="...", value=...)) without requiring object instance creation.
+Ensure proper handling of different configuration types such as String, Integer, Boolean, Array, Array of IDs, and JSON.
 
+Note: - .split(",") - convert string into python-list. AND
+      - (",").join - convert python-list into string.
+
+      - @classmethod means this method belongs to the class, not an object.
+      - cls refers to the Config class.
+
+Steps: - create getter method for Config model.
+       process: @classmethod
+                def get_value(cls,key,value):
+                    c=cls.objects.get(key=key)
+
+                    if c.config_type==1: #String
+                       return c.value
+                    elif c.config_type==2: #Int
+                       return int(c.value)
+                    elif c.config_type==3: #Boolean
+                       return c.value.lower()="true"
+                    elif c.config_type==4: #Array
+                       return c.value.split(",")
+                    elif c.config_type==5: #Array od Ids
+                       return [int(x) for x in c.value.split(",")]
+                    elif c.config_type==10: #JSON
+                       return json.loads(c.value)
+                    return c.value
+
+       - create a setter method for config model.
+       process: @classmethod
+                def set_value(cls,key,value):
+                    c=cls.objects.get(key=key)
+
+                    if config_type==1: #String
+                       c.value=str(value)
+                    elif config_type==2: #Int
+                       c.value=str(int(value))
+                    elif config_type==3: #Boolean
+                       c.value=str(c.value)
+                    elif config_type==4: #Array
+                       c.value=",".join(value)
+                    elif config_type==5: #Array of Ids
+                       c.value=",".join(str(x) for x in value)
+                    elif config_type==10: #JSON
+                       c.value=json.dumps(value)
+                    c.save
+
+Task 15: Create a function using append() and remove() method for Config model.
+
+Note: Now that your Config helper methods (get_value(), set_value(), AOI_update()) are working,
+      you can use them throughout your Project Management Tool instead of repeatedly writing Config.objects.get(...).
+      This makes your code cleaner and easier to maintain.
+
+Note: Instead of writing the conversion logic every time, create one method that handles different actions.
+      If you want to update the database only:
+      Config.AOI_update("CUSTOMERS", 7, action="append")
+      Then you don't need return ids.
+
+Steps:  In our Config model add this two functions in below...
+        process:
+        def update_id_from_common_config(key,value,action):
+            c=Config.objects.get(key=key)
+            list=[int(x) for x in c.value.split(",")]
+            if value not in list:
+               list.append(value)
+            elif value in list:
+               print("Id is already exist in list")
+            c.value=",".join(str(x) for x in list)
+            c.save()
+            return c.value
+
+        def remove_id_from_common_config(key,value,action):
+            c=Config.objects.get(key=key)
+            list=[int(x) for x in c.value.split(",")]
+            if value in list:
+               list.remove(value)
+            elif value not in list:
+               print("Id not in list")
+            c.value=",".join(str(x) for x in list)
+            c.save()
+            return c.value
 
 
 

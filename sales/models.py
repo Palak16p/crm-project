@@ -1,6 +1,8 @@
+from shlex import split
+
 from django.db import models
 from django.contrib.auth.models import User
-
+import json
 # Create your models here.
 
 class Telecaller(models.Model):
@@ -67,6 +69,7 @@ class SalesLead(models.Model):
     #             telecaller.save(update_fields=['max_leads'])
 
 class Config(models.Model):
+
     CONFIG_TYPE=[
                  (1,"String"),
                  (2,"Int"),
@@ -81,6 +84,175 @@ class Config(models.Model):
 
     def __str__(self):
         return self.key
+
+# getter and setter method...
+    @classmethod
+    def get_value(cls,key):
+        c=cls.objects.get(key=key)
+
+        if c.config_type==1: #String
+            return c.value
+        elif c.config_type==2: #Int
+            return int(c.value)
+        elif c.config_type==3: #Boolean
+            return c.value.lower()=="true"
+        elif c.config_type==4: #Array
+            return c.value.split(",")
+        elif c.config_type==5: #Arry of Ids
+            return [int(x) for x in c.value.split(",")]
+        elif c.config_type==10: #JSON
+            return json.loads(c.value)
+        return c.value
+
+    @classmethod
+    def set_value(cls,key,value):
+        c=cls.objects.get(key=key)
+        # print(type(c))
+        print("Before",c.value)
+        if c.config_type==1: #String
+            c.value=str(value)
+        elif c.config_type==2: #Int
+            c.value=str(int(value))
+        elif c.config_type==3: #Boolean
+            c.value=str(value)
+        elif c.config_type==4: #Array
+            c.value=",".join(value)
+        elif c.config_type==5: #Array od Ids
+            c.value=",".join(str(x) for x in value)
+        elif c.config_type==10: #JSON
+            c.value=json.dumps(value)
+        print("After",c.value)
+        c.save()
+
+
+    def append_id_from_common_config(key,value,action): #Apply only on "Array of Ids"
+        c=Config.objects.get(key=key)
+        list=c.get_value(key)
+        if value not in list:
+            list.append(value)
+        elif value in list:
+            (print("Id is already exist in list"))
+        c.set_value(key,list)
+
+    def remove_id_from_common_config(key,value,action):
+        c=Config.objects.get(key=key)
+        list=c.get_value(key)
+        if value in list:
+            list.remove(value)
+        elif value not in list:
+            print("Id not in list")
+        c.set_value(key,list)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

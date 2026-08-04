@@ -19,7 +19,7 @@
 
 
 
-SITE_NAME="Sales management System"
+SITE_NAME="Sales Management System"
 SITE_DESCRIPTION="Welcome to Sales-App."
 COPYRIGHT_YEAR=2026
 

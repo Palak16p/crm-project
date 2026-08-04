@@ -36,12 +36,12 @@ def increment_telecallers(sender,instance,created,**kwargs):
     #The hasattr() function returns true if the specified object has the specified attribute, otherwise False.
     #The getattr() function returns the value of the specified attribute (property or method).
     #The setattr() function returns sets an attribute (property/method) of an object
-    if hasattr(instance,"obj"): # (object,attribute)
+    if hasattr(instance,"_dirty"): # (object,attribute)
        print("before")
        return
 
     if instance.role=="sales":
-        instance.obj=True
+        instance._dirty=True
         print("after")
         instance.max_leads+=1
         instance.save()
