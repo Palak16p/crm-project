@@ -40,7 +40,7 @@ def increment_telecallers(sender,instance,created,**kwargs):
        print("before")
        return
 
-    if instance.role=="sales":
+    if created and instance.role=="sales":
         instance._dirty=True
         print("after")
         instance.max_leads+=1
