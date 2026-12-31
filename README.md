@@ -1,6 +1,6 @@
 # Django CRM
 
-A Customer Relationship Management (CRM) application built using Django.
+A "Telecaller and Lead Management" application built using Django.
 
 ## Features
 
